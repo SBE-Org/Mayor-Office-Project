@@ -76,7 +76,7 @@ export default async function AppointmentDetail({ params }: { params: Promise<{ 
                   <Field label="Date"><input type="date" name="date" required min={ymd(new Date())} defaultValue={ymd(p.startAt)} className="input" /></Field>
                   <Field label="Time"><input type="time" name="time" required step={1800} defaultValue={fmtTime(p.startAt)} className="input" /></Field>
                 </div>
-                <Field label="Duration"><select name="duration" defaultValue={String((+p.endAt - +p.startAt) / 60000)} className="input"><option value="30">30 minutes</option><option value="60">60 minutes</option></select></Field>
+                <input type="hidden" name="duration" value="30" />
                 <Field label="Reason (sent to citizen)"><input name="note" required className="input" /></Field>
                 <SubmitButton className="btn-outline">Reschedule</SubmitButton>
               </ActionForm>

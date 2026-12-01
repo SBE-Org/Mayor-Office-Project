@@ -1,4 +1,5 @@
 import { requireActor } from "@/server/auth/session";
+import { can } from "@/server/access";
 import { prisma } from "@/server/db";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
 import { Card, Field, PageHeader, Select } from "@/components/ui";
@@ -7,10 +8,12 @@ import { saveCategoryAction } from "@/server/actions/admin";
 export const metadata = { title: "Case categories" };
 
 export default async function CategoriesPage() {
-  await requireActor("category.manage");
+  const actor = await requireActor("category.manage");
+  // Department heads only manage their own department's categories.
+  const scopedDept = can(actor, "case.dept.assign") && !can(actor, "case.assign") ? actor.departmentId ?? "__none__" : null;
   const [cats, depts] = await Promise.all([
-    prisma.caseCategory.findMany({ include: { defaultDepartment: true, _count: { select: { cases: true } } }, orderBy: { name: "asc" } }),
-    prisma.department.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
+    prisma.caseCategory.findMany({ where: scopedDept ? { defaultDepartmentId: scopedDept } : {}, include: { defaultDepartment: true, _count: { select: { cases: true } } }, orderBy: { name: "asc" } }),
+    prisma.department.findMany({ where: { isActive: true, ...(scopedDept ? { id: scopedDept } : {}) }, orderBy: { name: "asc" } }),
   ]);
   const deptOpts = depts.map((d) => ({ value: d.id, label: d.name }));
   const fields = (c?: (typeof cats)[number]) => (
@@ -19,7 +22,7 @@ export default async function CategoriesPage() {
       <Field label="Name (English)"><input name="name" required defaultValue={c?.name} className="input" /></Field>
       <Field label="Name (Afaan Oromoo)"><input name="nameOm" defaultValue={c?.nameOm ?? ""} className="input" /></Field>
       <Field label="Name (Amharic)"><input name="nameAm" defaultValue={c?.nameAm ?? ""} className="input" /></Field>
-      <Field label="Default department"><Select name="defaultDepartmentId" defaultValue={c?.defaultDepartmentId} placeholder="—" options={deptOpts} /></Field>
+      <Field label="Department"><Select name="defaultDepartmentId" defaultValue={c?.defaultDepartmentId ?? (scopedDept && scopedDept !== "__none__" ? scopedDept : undefined)} placeholder="—" options={deptOpts} /></Field>
       <Field label="Default response deadline (days)"><input name="defaultDeadlineDays" type="number" min={1} max={365} required defaultValue={c?.defaultDeadlineDays ?? 15} className="input" /></Field>
       <Field label="Description" className="sm:col-span-2"><input name="description" defaultValue={c?.description ?? ""} className="input" /></Field>
     </>

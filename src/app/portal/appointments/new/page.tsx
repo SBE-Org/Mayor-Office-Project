@@ -27,8 +27,9 @@ export default async function NewCitizenAppointment() {
         <ActionForm action={requestAppointmentAction}>
           <SlotPicker
             minDate={ymd(new Date())}
-            officials={offs.map((o) => ({ id: o.id, name: o.label, title: null }))}
-            labels={{ official: t.official, date: t.date, duration: t.duration, minutes: t.minutes, availableSlots: t.availableSlots, noSlots: t.noSlots, chooseOfficial: t.chooseOfficial, noOfficials: t.noOfficials }}
+            officials={offs.map((o) => ({ id: o.id, name: o.fullName, title: o.title, departmentId: o.departmentId }))}
+            departments={Array.from(new Map(offs.filter((o) => o.department).map((o) => [o.department!.id, { id: o.department!.id, name: o.department!.name }])).values())}
+            labels={{ official: t.official, date: t.date, duration: t.duration, minutes: t.minutes, availableSlots: t.availableSlots, noSlots: t.noSlots, department: lang === "om" ? "Waajjira" : lang === "am" ? "መምሪያ" : "Department", mayorOffice: lang === "om" ? "Waajjira Kantiibaa" : lang === "am" ? "የከንቲባ ጽ/ቤት" : "Mayor's Office", session: lang === "om" ? "Yeroo" : lang === "am" ? "ክፍለ ጊዜ" : "Session", morning: lang === "om" ? "Ganama" : lang === "am" ? "ጠዋት" : "Morning", afternoon: lang === "om" ? "Galgala" : lang === "am" ? "ከሰዓት" : "Afternoon" }}
           />
           <Field label={t.category}>
             <select name="category" className="input">{Object.entries(CATS).map(([k, v]) => <option key={k} value={k}>{v[lang]}</option>)}</select>
