@@ -5,7 +5,7 @@ import { PrintButton } from "@/components/PrintButton";
 import { requireActor } from "@/server/auth/session";
 import { can } from "@/server/access";
 import { prisma } from "@/server/db";
-import { getCase, executives, caseOfficers } from "@/server/services/cases";
+import { getCase, executives } from "@/server/services/cases";
 import { activeCategories, activeDepartments, activeSubCities } from "@/server/services/directory";
 import { NotFoundError } from "@/server/errors";
 import { CONFIDENTIALITY, DECISION_TYPES, PRIORITIES, RESPONSE_TYPES, label } from "@/shared/constants";
@@ -41,7 +41,7 @@ export default async function CaseDetail({ params, searchParams }: { params: Pro
     if (e instanceof NotFoundError) notFound();
     throw e;
   }
-  const [cats, depts, subs, execs, officers] = await Promise.all([activeCategories(), activeDepartments(), activeSubCities(), executives(), can(a, "case.assign") ? caseOfficers() : Promise.resolve([])]);
+  const [cats, depts, subs, execs, officers] = await Promise.all([activeCategories(), activeDepartments(), activeSubCities(), executives(), Promise.resolve([] as { id: string; fullName: string; title: string | null; role: { name: string } }[])]);
   const deptOfficers = c.departmentId && can(a, "case.dept.assign") ? await prisma.user.findMany({ where: { departmentId: c.departmentId, isActive: true }, orderBy: { fullName: "asc" } }) : [];
 
   const s = c.status;
@@ -102,7 +102,7 @@ export default async function CaseDetail({ params, searchParams }: { params: Pro
           <Card title={`Documents (${c.documents.length})`}><DocumentList docs={c.documents} /></Card>
 
           <Card title={`Appointments with the case officer (${c.appointments.length})`}>
-            {!officer && <p className="text-sm text-slate-500">No case officer yet. The Head of Office assigns one under “Case officer”.</p>}
+            {!officer && <p className="text-sm text-slate-500">The Head of Office assigns the case to a department; the department head then allocates it to a department officer.</p>}
             {officer && !c.appointments.length && <p className="text-sm text-slate-500">No appointments yet. {officer.fullName} can give one, or the citizen can request one from the portal.</p>}
             {c.appointments.length > 0 && (
               <ul className="divide-y divide-slate-100">
@@ -218,16 +218,6 @@ export default async function CaseDetail({ params, searchParams }: { params: Pro
             </Panel>
           )}
 
-          {can(a, "case.assign") && s !== "CLOSED" && (
-            <Panel title="Case officer" open={!officer}>
-              <ActionForm action={act.assignCaseOfficerAction.bind(null, c.id)}>
-                <p className="text-sm text-slate-600">The dedicated person in the Mayor&apos;s Office who follows this case and meets the citizen. The citizen sees the name and can request appointments.</p>
-                <Field label="Case officer"><Select name="officerId" required defaultValue={officer?.id} placeholder="Choose…" options={officers.map((u) => ({ value: u.id, label: `${u.fullName} — ${u.title ?? u.role.name}` }))} /></Field>
-                <SubmitButton>{officer ? "Change case officer" : "Assign case officer"}</SubmitButton>
-              </ActionForm>
-            </Panel>
-          )}
-
           {canGiveAppointment && officer && (
             <Panel title="Give the citizen an appointment" open={officer.id === a.id && !c.appointments.some((ap) => ["REQUESTED", "APPROVED"].includes(ap.status))}>
               <ActionForm action={scheduleCaseAppointmentAction.bind(null, c.id)} resetOnSuccess>
@@ -307,7 +297,7 @@ export default async function CaseDetail({ params, searchParams }: { params: Pro
                 <Field label="Type"><Select name="responseType" options={opts(RESPONSE_TYPES)} /></Field>
                 <Field label="Response"><textarea name="content" rows={4} required className="input" /></Field>
                 <Field label="Attachments"><input type="file" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" className="input" /></Field>
-                <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="shareWithCitizen" className="mt-1" /> Also send this reply (note and attachments) to the citizen</label>
+                <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="shareWithCitizen" defaultChecked className="mt-1" /> Also send this reply (note and attachments) to the citizen</label>
                 <SubmitButton>Submit response</SubmitButton>
               </ActionForm>
             </Panel>

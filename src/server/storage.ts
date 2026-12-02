@@ -65,6 +65,9 @@ export async function saveFile(name: string, buf: Buffer): Promise<StoredFile> {
       method: "POST",
       headers: { ...sb.headers, "content-type": mimeType, "x-upsert": "false" },
       body: new Uint8Array(buf),
+    }).catch((e) => {
+      console.error("Supabase unreachable", e);
+      throw new AppError("The document store is unreachable (check that the Supabase project is active and SUPABASE_URL is correct). Nothing was saved.");
     });
     if (!res.ok) {
       console.error("Supabase upload failed", res.status, await res.text().catch(() => ""));
@@ -82,7 +85,10 @@ export async function readStoredFile(storedName: string): Promise<Buffer> {
   const safe = path.basename(storedName);
   if (driver() === "supabase") {
     const sb = supabase();
-    const res = await fetch(`${sb.url}/${safe}`, { headers: sb.headers, cache: "no-store" });
+    const res = await fetch(`${sb.url}/${safe}`, { headers: sb.headers, cache: "no-store" }).catch((e) => {
+      console.error("Supabase unreachable", e);
+      throw new AppError("The document store is unreachable. Please try again later.");
+    });
     if (!res.ok) throw new AppError("The document could not be retrieved.");
     return Buffer.from(await res.arrayBuffer());
   }
