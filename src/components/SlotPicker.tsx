@@ -10,7 +10,7 @@ export function SlotPicker({ officials, labels, minDate, departments = [] }: { o
   const showDept = departments.length > 0;
   const [deptId, setDeptId] = useState("");
   const list = useMemo(() => (showDept ? officials.filter((o) => (o.departmentId ?? "") === deptId) : officials), [officials, deptId, showDept]);
-  const [officialId, setOfficialId] = useState(list[0]?.id ?? "");
+  const [officialId, setOfficialId] = useState(list.length === 1 ? list[0].id : "");
   const [date, setDate] = useState("");
   const [session, setSession] = useState<"AM" | "PM">("AM");
   const [time, setTime] = useState("");
@@ -18,7 +18,7 @@ export function SlotPicker({ officials, labels, minDate, departments = [] }: { o
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!list.some((o) => o.id === officialId)) setOfficialId(list[0]?.id ?? "");
+    if (officialId && !list.some((o) => o.id === officialId)) setOfficialId(list.length === 1 ? list[0].id : "");
   }, [list, officialId]);
 
   useEffect(() => {
@@ -55,6 +55,7 @@ export function SlotPicker({ officials, labels, minDate, departments = [] }: { o
       <label className="block">
         <span className="label">{labels.official}</span>
         <select name="officialId" required value={officialId} onChange={(e) => setOfficialId(e.target.value)} className="input">
+          {list.length !== 1 && <option value="">{list.length ? labels.chooseOfficial ?? "Choose…" : labels.noOfficials ?? "No officials are available for appointments yet"}</option>}
           {list.map((o) => (
             <option key={o.id} value={o.id}>{o.name}{o.title ? ` — ${o.title}` : ""}</option>
           ))}
